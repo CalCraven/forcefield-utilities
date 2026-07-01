@@ -260,6 +260,15 @@ class TestListParameters(BaseTest):
             [0.0, 0.69551975, -0.023, 0.3734553, 0.0, 0.0] * u.kcal / u.mol,
         )
 
+    def test_pairpotential_only(self):
+        """Check for pair potentials made out of virtual types, but with atomtype params."""
+        example_one = get_test_file_path("empty_atomtypes.xml")
+        ff = GMSOFFs().load(example_one).to_gmso_ff()
+        assert ff
+        assert len(ff.atom_types) == 2
+        assert len(ff.virtual_types) == 1
+        assert len(ff.pairpotential_types) == 3
+
 
 class TestVirtualSites(BaseTest):
     @pytest.fixture(scope="session")

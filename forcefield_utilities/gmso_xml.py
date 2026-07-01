@@ -123,6 +123,8 @@ def register_identifiers(registry, identifier, for_type="AtomTypes"):
 @lru_cache(maxsize=128)
 def indep_vars(expr: str, dependent: frozenset) -> Set:
     """Given an expression and dependent variables, return independent variables for it."""
+    if not expr or expr == "":
+        return set()  # empty set
     dependent_symbols = frozenset(map(lambda x: sympy.symbols(x), dependent))
     return sympy.sympify(expr).free_symbols - dependent_symbols
 
@@ -319,7 +321,10 @@ class AtomTypes(GMSOXMLChild):
 
             if "expression" not in atom_type_dict:
                 atom_type_dict["expression"] = self.expression
-            atom_type_dict["parameters"] = atom_type.parameters(units)
+            if atom_type.children:
+                atom_type_dict["parameters"] = atom_type.parameters(units)
+            else:
+                atom_type_dict["parameters"] = {}
 
             if not atom_type_dict.get("independent_variables"):
                 atom_type_dict["independent_variables"] = indep_vars(
@@ -1265,10 +1270,15 @@ class VirtualSiteTypes(GMSOXMLChild):
             potentialDict = {}
             if self.potential_expression:
                 potentialDict["expression"] = self.potential_expression
+            else:
+                potentialDict["expression"] = ""
             if virtual_type.virtual_potential:
-                potentialDict["parameters"] = (
-                    virtual_type.virtual_potential.parameters(units)
-                )
+                if virtual_type.virtual_potential.children:
+                    potentialDict["parameters"] = (
+                        virtual_type.virtual_potential.parameters(units)
+                    )
+                else:
+                    potentialDict["parameters"] = {}
             potentialDict["independent_variables"] = indep_vars(
                 potentialDict["expression"],
                 frozenset(potentialDict["parameters"]),
@@ -1281,13 +1291,16 @@ class VirtualSiteTypes(GMSOXMLChild):
             if self.position_expression:
                 positionDict["expression"] = self.position_expression
             if virtual_type.virtual_position:
-                positionDict["parameters"] = (
-                    virtual_type.virtual_position.parameters(units)
+                if virtual_type.virtual_position.children:
+                    positionDict["parameters"] = (
+                        virtual_type.virtual_position.parameters(units)
+                    )
+                else:
+                    positionDict["parameters"] = {}
+                positionDict["independent_variables"] = indep_vars(
+                    positionDict["expression"],
+                    frozenset(positionDict["parameters"]),
                 )
-            positionDict["independent_variables"] = indep_vars(
-                positionDict["expression"],
-                frozenset(positionDict["parameters"]),
-            )
             virtual_type_dict["virtual_position"] = GMSOVirtualPositionType(
                 **positionDict
             )
